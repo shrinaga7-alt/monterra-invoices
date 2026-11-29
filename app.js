@@ -62,7 +62,7 @@
   // or lost in a reset), rebuild that client from its invoices: billing details and last prices.
   var repairedNames; // filled while the app loads, so it must be a hoisted var
   function repairClients(s) {
-    const MAIN_ALIASES = { AGB: ['arabian gardens', 'arabian garden', 'agr', 'agr uthandi', 'uthandi', 'agr ecr'] };
+    const MAIN_ALIASES = { AGB: ['arabian gardens', 'arabian garden', 'agr'] };
     repairedNames = repairedNames || [];
     const have = new Set(s.data.clients.map((c) => c.code));
     const byCode = {};
@@ -78,7 +78,7 @@
       const withFee = invs.find((i) => i.deliveryStated);
       const aliases = [...new Set([...(MAIN_ALIASES[code] || []), ...invs.map((i) => L.norm(i.clientText)).filter(Boolean)])];
       const c = {
-        code, short: code === 'AGB' ? 'AGR Uthandi' : (sc.short || code), file: '',
+        code, short: code === 'AGB' ? 'Arabian Gardens' : (sc.short || code), file: '',
         name: sc.name || '', addr: (sc.addr || []).slice(), contact: sc.contact || '', gstin: sc.gstin || '',
         gst: invs[0].gst || 'add', aliases, rates,
       };
@@ -90,21 +90,63 @@
 
   // Adds clients (and their payer names / products) from a backup or client file, keeping everything else.
   // A pasted "MONTERRA-CLIENTS:..." line adds clients, or fixes them if they already exist.
+  // Adds clients, or brings existing ones in line with the given list (names, details, prices).
+  // A WhatsApp name owned by one of the given clients is removed from any other client, so it can't match twice.
+  function upsertClients(d) {
+    const done = [];
+    const owned = new Map();
+    for (const c of d.clients || []) for (const a of c.aliases || []) owned.set(L.norm(a), c.code);
+    for (const c of d.clients || []) {
+      const have = clientBy(c.code);
+      if (!have) { D().clients.push(clone(c)); done.push(c.short); continue; }
+      for (const k of ['short', 'name', 'addr', 'contact', 'gstin', 'gst', 'file', 'deliveryPct']) if (c[k] !== undefined) have[k] = clone(c[k]);
+      for (const r of c.rates || []) {
+        const x = have.rates.find((y) => y.p === r.p);
+        if (x) Object.assign(x, clone(r)); else have.rates.push(clone(r));
+      }
+      done.push(c.short);
+    }
+    for (const cl of D().clients) {
+      const mine = (d.clients || []).find((c) => c.code === cl.code);
+      cl.aliases = [...new Set([...(mine ? mine.aliases || [] : []), ...(cl.aliases || []).filter((a) => !owned.has(L.norm(a)) || owned.get(L.norm(a)) === cl.code)])];
+    }
+    D().payers = D().payers || {};
+    for (const [k, v] of Object.entries(d.payers || {})) if (!(k in D().payers)) D().payers[k] = v;
+    if (d.business && !D().business.gstin) D().business = clone(d.business);
+    if (d.owner && !(D().owner || []).length) D().owner = clone(d.owner);
+    return done;
+  }
+
+  // The client list sits on the website locked with a passcode (unreadable without it).
+  async function loadClientsWithPasscode() {
+    const pass = prompt('Enter your Monterra passcode (12 letters):');
+    if (pass == null) return;
+    const norm = pass.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!norm) return;
+    try {
+      const res = await fetch('clients.enc.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('offline');
+      const f = await res.json();
+      const un = (b) => Uint8Array.from(atob(b), (ch) => ch.charCodeAt(0));
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: un(f.salt), iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      let plain;
+      try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(f.iv) }, key, un(f.data)); }
+      catch (e) { toast('Wrong passcode — check it and try again'); return; }
+      const d = JSON.parse(new TextDecoder().decode(plain));
+      const done = upsertClients(d);
+      save(); ui.tab = 'clients'; ui.seg = 'clients'; ui.client = null; render();
+      toast(`${plural(done.length, 'client')} loaded with their prices`);
+    } catch (e) {
+      toast(e.message === 'offline' ? 'No internet — connect and try again' : 'Could not load clients: ' + e.message);
+    }
+  }
+
   function addClientsFromCode(b64) {
     try {
       const bytes = Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0));
       const d = JSON.parse(new TextDecoder().decode(bytes));
-      const done = [];
-      for (const c of d.clients || []) {
-        const have = clientBy(c.code);
-        if (!have) { D().clients.push(clone(c)); done.push(c.short); continue; }
-        for (const k of ['short', 'name', 'addr', 'contact', 'gstin', 'gst', 'file', 'deliveryPct']) if (c[k] !== undefined) have[k] = clone(c[k]);
-        have.aliases = [...new Set([...(have.aliases || []), ...(c.aliases || [])])];
-        for (const r of c.rates || []) if (!have.rates.some((x) => x.p === r.p)) have.rates.push(clone(r));
-        done.push(c.short);
-      }
-      D().payers = D().payers || {};
-      for (const [k, v] of Object.entries(d.payers || {})) if (!(k in D().payers)) D().payers[k] = v;
+      const done = upsertClients(d);
       save(); ui.tab = 'clients'; ui.seg = 'clients'; ui.typing = false; ui.pasteText = ''; render();
       toast(done.length ? `${done.join(', ')} added to your clients` : 'Nothing to add');
     } catch (e) { toast('That client code looks incomplete — copy the whole line again'); }
@@ -160,7 +202,6 @@
     }
     if (!s.migrations.includes('agb-name-v2')) {
       const main = s.data.clients.find((c) => c.code === 'AGB');
-      if (main && main.short === 'Arabian Gardens') main.short = 'AGR Uthandi';
       s.migrations.push('agb-name-v2');
     }
     s.payments = s.payments || [];
@@ -336,8 +377,8 @@
       </div></div>`;
     const empty = `<div class="empty">${icon('inbox')}<div style="font-weight:600;color:var(--ink)">No orders waiting</div>
       <div class="small" style="margin-top:4px">In WhatsApp, long-press an order → <b>More…</b> → tick the orders → <b>Copy</b>. Then tap <b>Paste orders</b>.</div></div>`;
-    const welcome = !D().clients.length ? `<div class="banner warn" style="margin-bottom:12px">${icon('download')}<div style="flex:1"><b>Bring your data over</b><span class="small">This copy of the app has no clients yet. Go to Settings → Restore from backup and pick your backup file.</span></div>
-      <button class="pill" data-action="tab" data-tab="settings">Settings</button></div>` : '';
+    const welcome = !D().clients.length ? `<div class="banner warn" style="margin-bottom:12px">${icon('download')}<div style="flex:1"><b>Load your clients</b><span class="small">This copy of the app has no clients yet. Tap Load and enter your passcode.</span></div>
+      <button class="pill" data-action="load-clients">Load</button></div>` : '';
     return `<div class="wrap"><div class="eyebrow">Monterra</div><h1 class="title">Orders</h1>${welcome}${hero}
       ${unsent.length ? list : empty}
       <div style="display:flex;justify-content:center;margin-top:18px"><button class="btn text" data-action="new-invoice">${icon('plus', 'ico-s')}Blank invoice</button></div>
@@ -400,6 +441,7 @@
     return `<div class="wrap"><div class="eyebrow">Monterra</div><h1 class="title">Clients</h1>
       <div class="seg"><button data-action="seg" data-seg="clients" class="${isC ? 'on' : ''}">Clients</button><button data-action="seg" data-seg="products" class="${isC ? '' : 'on'}">Products</button></div>
       <label class="search" style="margin-top:12px">${icon('search', 'ico-s')}<input type="search" data-f="list-q" value="${esc(ui.listQ)}" placeholder="Search ${isC ? 'clients' : 'products'}" autocomplete="off"></label>
+      ${isC && !D().clients.length ? `<div class="banner warn" style="margin-top:12px">${icon('download')}<div style="flex:1"><b>No clients on this phone yet</b><span class="small">Load them with your passcode.</span></div><button class="pill" data-action="load-clients">Load</button></div>` : ''}
       <div class="group" style="margin-top:12px" id="list-rows">${isC ? clientRows(ui.listQ) : productRows(ui.listQ)}</div>
       <button class="btn secondary" style="margin-top:12px" data-action="${isC ? 'new-client' : 'new-product'}">${icon('plus')}New ${isC ? 'client' : 'product'}</button>
     </div>`;
@@ -417,6 +459,7 @@
       <div class="group">
         <button class="cell" data-action="backup">${icon('download')}<div class="main"><div class="t1">Save backup</div><div class="t2">To Files, Drive or WhatsApp yourself</div></div>${icon('right', 'ico chev')}</button>
         <button class="cell" data-action="restore">${icon('upload')}<div class="main"><div class="t1">Restore from backup</div><div class="t2">Replaces everything on this phone</div></div>${icon('right', 'ico chev')}</button>
+        <button class="cell" data-action="load-clients">${icon('clients')}<div class="main"><div class="t1">Load clients &amp; prices</div><div class="t2">With your passcode — adds or updates, keeps your invoices</div></div>${icon('right', 'ico chev')}</button>
         <button class="cell" data-action="merge">${icon('clients')}<div class="main"><div class="t1">Add clients from file</div><div class="t2">Adds missing clients, keeps your invoices</div></div>${icon('right', 'ico chev')}</button>
         <button class="cell" data-action="csv">${icon('sheet')}<div class="main"><div class="t1">Export sent invoices</div><div class="t2">Spreadsheet for your accounts</div></div>${icon('right', 'ico chev')}</button>
       </div>
@@ -1326,6 +1369,7 @@
       case 'backup': await shareOrSave(new File([JSON.stringify(state, null, 1)], `monterra-invoices-backup-${L.todayISO()}.json`, { type: 'application/json' })); break;
       case 'restore': document.getElementById('restore-file').click(); break;
       case 'merge': document.getElementById('merge-file').click(); break;
+      case 'load-clients': await loadClientsWithPasscode(); break;
       case 'csv': {
         const rows = [['Date', 'Invoice', 'Client', 'Taxable', 'CGST', 'SGST', 'Delivery', 'Total', 'Paid']];
         for (const i of state.invoices.filter((x) => x.status === 'sent').sort((x, y) => x.date.localeCompare(y.date))) {
