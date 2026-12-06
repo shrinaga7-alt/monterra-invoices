@@ -38,6 +38,17 @@
   const icon = (n, cls) => `<svg class="${cls || 'ico'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
   // ---------- state ----------
+  // Staff phones (link ends in ?staff) only paste orders and send invoices.
+  const STAFF = (() => {
+    const q = location.search;
+    try {
+      if (/[?&]staff\b/.test(q)) localStorage.setItem('monterra-staff', '1');
+      if (/[?&]owner\b/.test(q)) localStorage.removeItem('monterra-staff');
+      return localStorage.getItem('monterra-staff') === '1';
+    } catch (e) { return /[?&]staff\b/.test(q); }
+  })();
+  if (STAFF) document.documentElement.classList.add('staff');
+
   let state = load();
   const ui = {
     tab: 'orders', open: null, edit: false, typing: false, picker: null, client: null, product: null,
@@ -367,6 +378,7 @@
     const scrolls = {};
     document.querySelectorAll('.sheet').forEach((s) => { scrolls[s.dataset.key] = s.scrollTop; });
     let html = '';
+    if (STAFF) ui.tab = 'orders';
     if (ui.tab === 'orders') html = renderOrders();
     if (ui.tab === 'sent') html = renderSent();
     if (ui.tab === 'clients') html = renderClientsTab();
@@ -398,6 +410,7 @@
   function softRender() { if (!ui.typing && !ui.picker && !ui.edit && !ui.client && !ui.product && !ui.bank && !ui.pack && !ui.remind) render(); }
 
   function renderNav() {
+    if (STAFF) return '';
     const unsent = state.invoices.filter((i) => i.status !== 'sent').length;
     const tab = (k, label) => `<button data-action="tab" data-tab="${k}" class="${ui.tab === k ? 'on' : ''}" aria-label="${label}">${icon(k)}${k === 'orders' && unsent ? `<span class="badge">${unsent}</span>` : ''}${label}</button>`;
     return `<nav class="tabs">${tab('orders', 'Orders')}${tab('sent', 'Sent')}${tab('clients', 'Clients')}${tab('settings', 'Settings')}</nav>`;
@@ -451,7 +464,7 @@
       <div class="small" style="margin-top:4px">In WhatsApp, long-press an order → <b>More…</b> → tick the orders → <b>Copy</b>. Then tap <b>Paste orders</b>.</div></div>`;
     const welcome = !D().clients.length ? `<div class="banner warn" style="margin-bottom:12px">${icon('download')}<div style="flex:1"><b>Load your clients</b><span class="small">This copy of the app has no clients yet. Tap Load and enter your passcode.</span></div>
       <button class="pill" data-action="load-clients">Load</button></div>` : '';
-    return `<div class="wrap"><div class="eyebrow">Monterra</div><h1 class="title">Orders</h1>${welcome}${hero}
+    return `<div class="wrap"><div class="eyebrow">Monterra${STAFF ? ' · Staff' : ''}</div><h1 class="title">Orders</h1>${welcome}${hero}
       ${unsent.length ? list : empty}
       <div style="display:flex;justify-content:center;margin-top:18px"><button class="btn text" data-action="new-invoice">${icon('plus', 'ico-s')}Blank invoice</button></div>
     </div>`;
@@ -617,7 +630,7 @@
           <input type="number" inputmode="decimal" step="any" data-f="qty" data-item="${it.id}" value="${esc(it.qty)}" aria-label="Quantity">
           <button data-action="qty-step" data-d="1" data-item="${it.id}" aria-label="More">+</button></div>
         <span class="muted">×</span>
-        <label class="price">₹<input type="number" inputmode="decimal" step="any" data-f="price" data-item="${it.id}" value="${esc(it.price)}" aria-label="Price"></label>
+        <label class="price">₹<input type="number" inputmode="decimal" step="any" data-f="price" data-item="${it.id}" value="${esc(it.price)}" ${STAFF ? 'readonly' : ''} aria-label="Price"></label>
         <button class="rm" style="margin-left:auto" data-action="del-item" data-item="${it.id}" aria-label="Remove item">${icon('trash')}</button>
       </div></div>`;
   }
@@ -641,8 +654,8 @@
         </div>
         <div class="group">
           <div class="field"><label>Date</label><input type="date" data-f="date" value="${esc(inv.date)}"></div>
-          <div class="field"><label>Invoice number</label><input type="text" data-f="number" value="${esc(inv.number)}" autocapitalize="characters" autocomplete="off"></div>
-          <div class="field"><label>GST</label><select data-f="gst">${gstOpts}</select></div>
+          <div class="field"><label>Invoice number</label><input type="text" data-f="number" value="${esc(inv.number)}" ${STAFF ? 'readonly' : ''} autocapitalize="characters" autocomplete="off"></div>
+          <div class="field"><label>GST</label><select data-f="gst" ${STAFF ? 'disabled' : ''}>${gstOpts}</select></div>
         </div>
         <div class="section-h" style="margin-top:20px"><h2>Items</h2><span class="aside">${plural(inv.items.length, 'item')}</span></div>
         <div class="group">${inv.items.map((it, i) => itemRow(inv, it, t.lines[i])).join('')}
@@ -686,7 +699,7 @@
       `<button class="cell" data-action="picked" data-v="${esc(p.id)}"><div class="main"><div class="t1">${esc(r.label || p.name)}</div>${r.old ? '<div class="t2">Not ordered recently</div>' : ''}</div><span class="amt">₹${esc(r.price)}</span></button>`).join('')}</div>`;
     if (rest.length) h += `<div class="section-h"><h2>${card.length ? 'Other products' : 'Products'}</h2></div><div class="group">${rest.map((p) =>
       `<button class="cell" data-action="picked" data-v="${esc(p.id)}"><div class="main"><div class="t1">${esc(p.name)}</div></div></button>`).join('')}</div>`;
-    if (pk.q && pk.q.trim()) h += `<div class="group" style="margin-top:12px"><button class="cell" data-action="picked-new" style="color:var(--accent);font-weight:600">${icon('plus')}Add “${esc(pk.q.trim())}” as a new product</button></div>`;
+    if (!STAFF && pk.q && pk.q.trim()) h += `<div class="group" style="margin-top:12px"><button class="cell" data-action="picked-new" style="color:var(--accent);font-weight:600">${icon('plus')}Add “${esc(pk.q.trim())}” as a new product</button></div>`;
     return h || '<div class="empty">No products match.</div>';
   }
   function renderPicker() {
@@ -1369,7 +1382,7 @@
     const a = el.dataset.action;
     const inv = ui.open ? invBy(ui.open) : null;
     switch (a) {
-      case 'tab': ui.tab = el.dataset.tab; ui.open = ui.client = ui.product = ui.picker = ui.bank = ui.pack = ui.remind = null; ui.edit = ui.typing = false; ui.listQ = ''; render(); window.scrollTo(0, 0); break;
+      case 'tab': if (STAFF) break; ui.tab = el.dataset.tab; ui.open = ui.client = ui.product = ui.picker = ui.bank = ui.pack = ui.remind = null; ui.edit = ui.typing = false; ui.listQ = ''; render(); window.scrollTo(0, 0); break;
       case 'seg': ui.seg = el.dataset.seg; ui.listQ = ''; render(); break;
       case 'paste': await pasteFromClipboard(); break;
       case 'type': ui.typing = true; render(); setTimeout(() => { const b = document.getElementById('paste-box'); if (b) b.focus(); }, 300); break;
@@ -1557,6 +1570,7 @@
     if (ui.open && ui.edit) {
       const inv = invBy(ui.open);
       const it = el.dataset.item ? inv.items.find((x) => x.id === el.dataset.item) : null;
+      if (STAFF && (f === 'price' || f === 'number' || f === 'gst')) return;
       if (f === 'qty' || f === 'price') { it[f] = num(val); markEdited(inv); updateTotals(inv); return; }
       if (f === 'delivery') {
         inv.deliveryStated = num(val); inv.delivery = L.deliveryFor(clientBy(inv.clientCode), inv.deliveryStated);
