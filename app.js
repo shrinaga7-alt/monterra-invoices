@@ -112,6 +112,7 @@
     }
     D().payers = D().payers || {};
     for (const [k, v] of Object.entries(d.payers || {})) if (!(k in D().payers)) D().payers[k] = v;
+    for (const p of d.products || []) if (p && p.id && !productBy(p.id)) D().products.push(clone(p));
     if (d.business && !D().business.gstin) D().business = clone(d.business);
     if (d.owner && !(D().owner || []).length) D().owner = clone(d.owner);
     return done;

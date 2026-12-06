@@ -56,6 +56,8 @@
     { id: 'choc-chip-100-eggless', name: 'Chocolate Chip Cookie (eggless)', desc: '100 g · buttery dough, chocolate chips · eggless', aliases: ['eggless cookie', 'eggless chocolate chip'] },
     { id: 'dough-dc', name: 'Double Chocolate Cookie Dough', desc: '1 kg · raw chilled dough, portion & bake in-house', aliases: ['double chocolate dough', 'dc dough'] },
     { id: 'dough-mc', name: 'Milk Chocolate Cookie Dough', desc: '1 kg · raw chilled dough, portion & bake in-house', aliases: ['milk chocolate dough', 'mc dough'] },
+    { id: 'carrot-cup', name: 'Carrot Cake Cup', desc: '', aliases: ['carrot cake', 'carrot cake cup', 'carrot cup', 'carrot cakes'] },
+    { id: 'date-cup', name: 'Date Cake Cup', desc: '', aliases: ['date cake', 'date cake cup', 'date cup', 'sticky date cup'] },
   ];
 
   const blankBusiness = {
