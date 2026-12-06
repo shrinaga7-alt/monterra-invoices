@@ -96,6 +96,18 @@
     const done = [];
     const owned = new Map();
     for (const c of d.clients || []) for (const a of c.aliases || []) owned.set(L.norm(a), c.code);
+    // A client made by hand with the same name (e.g. "AGR Thoraipakkam" added before it was in the list)
+    // is folded into the full one: its invoices move across, its own prices fill any gaps.
+    const listed = new Set((d.clients || []).map((c) => c.code));
+    for (const c of d.clients || []) {
+      const key = L.tokens(c.short);
+      for (const dup of D().clients.filter((x) => !listed.has(x.code) && x.code !== c.code && L.similarity(L.tokens(x.short), key) === 1)) {
+        for (const inv of state.invoices) if (inv.clientCode === dup.code) { inv.clientCode = c.code; if (inv.autoClient === dup.code) inv.autoClient = c.code; }
+        c.aliases = [...new Set([...(c.aliases || []), ...(dup.aliases || [])])];
+        c.rates = [...(c.rates || []), ...(dup.rates || []).filter((r) => !(c.rates || []).some((x) => x.p === r.p))];
+        D().clients = D().clients.filter((x) => x !== dup);
+      }
+    }
     for (const c of d.clients || []) {
       const have = clientBy(c.code);
       if (!have) { D().clients.push(clone(c)); done.push(c.short); continue; }
