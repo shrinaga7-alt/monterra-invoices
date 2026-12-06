@@ -149,6 +149,7 @@
         const x = have.rates.find((y) => y.p === r.p);
         if (x) Object.assign(x, clone(r)); else have.rates.push(clone(r));
       }
+      if (c.drop) have.rates = have.rates.filter((r) => !c.drop.includes(r.p));
       done.push(c.short);
     }
     for (const cl of D().clients) {
@@ -164,6 +165,28 @@
   }
 
   // The client list sits on the website locked with a passcode (unreadable without it).
+  // The passcode is kept on this phone after the first load, so later price changes arrive by themselves.
+  const PASS_KEY = 'monterra-passcode';
+  const savedPass = () => { try { return localStorage.getItem(PASS_KEY) || ''; } catch (e) { return ''; } };
+  async function refreshClientsOnOpen() {
+    const norm = savedPass();
+    if (!norm || !navigator.onLine) return;
+    try {
+      const res = await fetch('clients.enc.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      const f = await res.json();
+      if (f.iv === state.clientsVersion) return; // nothing new
+      const un = (b) => Uint8Array.from(atob(b), (ch) => ch.charCodeAt(0));
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: un(f.salt), iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(f.iv) }, key, un(f.data))));
+      upsertClients(d);
+      state.clientsVersion = f.iv;
+      save(); softRender();
+      toast('Client prices updated');
+    } catch (e) { /* stay quiet: the manual Load button still works */ }
+  }
+
   async function loadClientsWithPasscode() {
     const pass = prompt('Enter your Monterra passcode (12 letters):');
     if (pass == null) return;
@@ -181,6 +204,8 @@
       catch (e) { toast('Wrong passcode — check it and try again'); return; }
       const d = JSON.parse(new TextDecoder().decode(plain));
       const done = upsertClients(d);
+      state.clientsVersion = f.iv;
+      try { localStorage.setItem(PASS_KEY, norm); } catch (e) { /* private mode */ }
       save(); ui.tab = 'clients'; ui.seg = 'clients'; ui.client = null; render();
       toast(`${plural(done.length, 'client')} loaded with their prices`);
     } catch (e) {
@@ -1611,12 +1636,13 @@
 
   // test hooks for a desktop browser
   window.__monterra = {
-    checkStatement, statementHTML, registerPages,
+    checkStatement, refreshClientsOnOpen, statementHTML, registerPages,
     state: () => state, readText, pdfFor: (id) => pdfFor(invBy(id)),
     idle: () => new Promise((res) => { const t = setInterval(() => { if (!pdfBusy && !state.invoices.some(needsPdf)) { clearInterval(t); res(); } }, 100); }),
   };
 
   render();
+  setTimeout(refreshClientsOnOpen, 800);
   if (mergedNames && mergedNames.length) { save(); setTimeout(() => toast(`Merged duplicate ${[...new Set(mergedNames)].join(', ')} — prices filled in`), 600); }
   if (repairedNames && repairedNames.length) { save(); toast(`Brought back ${repairedNames.join(', ')} from your invoices — check its details under Clients`); }
 })();
