@@ -61,6 +61,39 @@
   // If an invoice points to a client that is no longer in the list (deleted by mistake,
   // or lost in a reset), rebuild that client from its invoices: billing details and last prices.
   var repairedNames; // filled while the app loads, so it must be a hoisted var
+  // Two clients with the same name (one usually added by hand, with no prices) are merged into the
+  // one that has prices. Invoices move across; orders not sent yet get their missing prices filled in.
+  var mergedNames; // set while the app loads
+  function mergeSameNameClients(s) {
+    const cl = s.data.clients;
+    const same = (a, b) => { const x = L.tokens(a.short), y = L.tokens(b.short); return x.length && L.similarity(x, y) === 1; };
+    const score = (c) => (c.rates || []).filter((r) => !r.old).length * 10 + (c.gstin ? 5 : 0) + (/^NEW/.test(c.code) ? 0 : 1);
+    for (let i = 0; i < cl.length; i++) {
+      const group = cl.filter((c) => same(c, cl[i]));
+      if (group.length < 2) continue;
+      const keep = group.slice().sort((a, b) => score(b) - score(a))[0];
+      for (const dup of group) {
+        if (dup === keep) continue;
+        keep.aliases = [...new Set([...(keep.aliases || []), ...(dup.aliases || [])])];
+        for (const r of dup.rates || []) if (!(keep.rates || []).some((x) => x.p === r.p)) (keep.rates = keep.rates || []).push(r);
+        for (const inv of s.invoices) {
+          if (inv.clientCode !== dup.code) continue;
+          inv.clientCode = keep.code; if (inv.autoClient === dup.code) inv.autoClient = keep.code;
+          if (inv.status !== 'sent') {
+            if (!inv.numberManual) inv.number = inv.number.replace(new RegExp('-' + dup.code + '(-[A-Z])?$'), '-' + keep.code + '$1');
+            for (const it of inv.items || []) {
+              const r = (keep.rates || []).find((x) => x.p === it.productId);
+              if (r && !(Number(it.price) > 0)) { it.price = r.price; it.notes = (it.notes || []).filter((n) => !/check/i.test(n)); }
+            }
+          }
+        }
+        s.data.clients = s.data.clients.filter((c) => c !== dup);
+        (mergedNames = mergedNames || []).push(keep.short);
+      }
+      return mergeSameNameClients(s); // the list changed: look again
+    }
+  }
+
   function repairClients(s) {
     const MAIN_ALIASES = { AGB: ['arabian gardens', 'arabian garden', 'agr'] };
     repairedNames = repairedNames || [];
@@ -219,6 +252,7 @@
     }
     s.payments = s.payments || [];
     repairClients(s);
+    mergeSameNameClients(s);
   }
   const statedDelivery = (inv) => (inv.deliveryStated != null ? inv.deliveryStated : inv.delivery) || 0;
   const deliveryPct = (inv) => (inv.deliveryStated ? Math.round((inv.delivery / inv.deliveryStated) * 100) : Math.round(L.deliveryShare(clientBy(inv.clientCode)) * 100));
@@ -1583,5 +1617,6 @@
   };
 
   render();
+  if (mergedNames && mergedNames.length) { save(); setTimeout(() => toast(`Merged duplicate ${[...new Set(mergedNames)].join(', ')} — prices filled in`), 600); }
   if (repairedNames && repairedNames.length) { save(); toast(`Brought back ${repairedNames.join(', ')} from your invoices — check its details under Clients`); }
 })();

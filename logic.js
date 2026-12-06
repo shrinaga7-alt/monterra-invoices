@@ -196,9 +196,23 @@
     });
   }
 
+  function L_findBorrowed(c, pid) { const r = findRate(c, pid); return r && r.borrowed; }
+
   function buildDraft(order, data) {
     const clientText = order.header ? clientTextOf(order.header) : '';
     const client = clientText ? matchClient(clientText, data.clients) : null;
+    // Sister outlets: same GSTIN, or same first word of the name (e.g. "AGR").
+    const first = client ? tokens(client.short)[0] : '';
+    const sisters = client ? data.clients.filter((c) => c !== client && ((client.gstin && c.gstin === client.gstin) || (first && first.length >= 3 && tokens(c.short)[0] === first))) : [];
+    // A client with no prices of its own reads items using its sisters' usual prices.
+    let pricing = client;
+    if (client && !(client.rates || []).some((r) => !r.old) && sisters.length) {
+      const pick = {};
+      for (const c of sisters) for (const r of c.rates || []) if (!r.old) { const k = r.p + '|' + r.price; pick[k] = (pick[k] || 0) + 1; }
+      const best = {};
+      for (const [k, n] of Object.entries(pick)) { const [pid, price] = k.split('|'); if (!best[pid] || n > best[pid].n) best[pid] = { n, price: Number(price) }; }
+      pricing = Object.assign({}, client, { rates: Object.entries(best).map(([pid, v]) => ({ p: pid, price: v.price, borrowed: true })) });
+    }
     const items = [];
     const unread = [];
     let delivery = 0;
@@ -208,8 +222,27 @@
         if (m) { delivery += Number(m[1]); continue; }
       }
       const parsed = parseItemLine(line);
-      if (parsed) items.push(buildItem(parsed, client, data.products));
+      if (parsed) {
+        const it = buildItem(parsed, pricing, data.products);
+        if (pricing !== client && it.productId && L_findBorrowed(pricing, it.productId)) it.notes.push(`Price from other ${first.toUpperCase()} outlets — check price`);
+        items.push(it);
+      }
       else unread.push(line);
+    }
+    // A client with no price for an item (e.g. a branch added by hand) borrows the price its sister
+    // outlets charge — same GSTIN, or same first word like "AGR" — and flags it for checking.
+    if (client) {
+      for (const it of items) {
+        if (!it.productId || Number(it.price) > 0) continue;
+        const prices = sisters.map((c) => ({ c, r: findRate(c, it.productId) })).filter((x) => x.r && !x.r.old);
+        if (!prices.length) continue;
+        const count = {};
+        for (const x of prices) count[x.r.price] = (count[x.r.price] || 0) + 1;
+        const price = Number(Object.entries(count).sort((a, b) => b[1] - a[1])[0][0]);
+        it.price = price;
+        it.notes = (it.notes || []).filter((n) => !/check price/i.test(n));
+        it.notes.push(`Price from other ${first ? first.toUpperCase() : ''} outlets — check price`);
+      }
     }
     const deliveryStated = delivery;
     delivery = deliveryFor(client, deliveryStated);
