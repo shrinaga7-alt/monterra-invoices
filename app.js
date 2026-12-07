@@ -169,7 +169,17 @@
     }
     D().payers = D().payers || {};
     for (const [k, v] of Object.entries(d.payers || {})) if (!(k in D().payers)) D().payers[k] = v;
-    for (const p of d.products || []) if (p && p.id && !productBy(p.id)) D().products.push(clone(p));
+    for (const p of d.products || []) {
+      if (!p || !p.id) continue;
+      const have = productBy(p.id);
+      if (!have) { D().products.push(clone(p)); continue; }
+      if (p.name && have.name !== p.name) {
+        const old = have.name;
+        have.name = p.name;
+        for (const inv of state.invoices) if (inv.status !== 'sent') for (const it of inv.items || []) if (it.productId === p.id && it.name === old) it.name = p.name;
+      }
+      have.aliases = [...new Set([...(have.aliases || []), ...(p.aliases || [])])];
+    }
     if (d.business && !D().business.gstin) D().business = clone(d.business);
     if (d.owner && !(D().owner || []).length) D().owner = clone(d.owner);
     return done;
@@ -239,7 +249,17 @@
     if (!d || !Array.isArray(d.clients)) throw new Error('no client list in this file');
     const added = [];
     for (const c of d.clients) if (c && c.code && !clientBy(c.code)) { D().clients.push(clone(c)); added.push(c.short || c.code); }
-    for (const p of d.products || []) if (p && p.id && !productBy(p.id)) D().products.push(clone(p));
+    for (const p of d.products || []) {
+      if (!p || !p.id) continue;
+      const have = productBy(p.id);
+      if (!have) { D().products.push(clone(p)); continue; }
+      if (p.name && have.name !== p.name) {
+        const old = have.name;
+        have.name = p.name;
+        for (const inv of state.invoices) if (inv.status !== 'sent') for (const it of inv.items || []) if (it.productId === p.id && it.name === old) it.name = p.name;
+      }
+      have.aliases = [...new Set([...(have.aliases || []), ...(p.aliases || [])])];
+    }
     D().payers = D().payers || {};
     for (const [k, v] of Object.entries(d.payers || {})) if (!(k in D().payers)) D().payers[k] = v;
     if (d.business && !D().business.gstin) D().business = clone(d.business);

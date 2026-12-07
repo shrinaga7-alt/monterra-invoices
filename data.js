@@ -58,7 +58,7 @@
     { id: 'dough-mc', name: 'Milk Chocolate Cookie Dough', desc: '1 kg · raw chilled dough, portion & bake in-house', aliases: ['milk chocolate dough', 'mc dough'] },
     { id: 'carrot-cup', name: 'Carrot Cake Cup', desc: '', aliases: ['carrot cake', 'carrot cake cup', 'carrot cup', 'carrot cakes'] },
     { id: 'date-cup', name: 'Date Cake Cup', desc: '', aliases: ['date cake', 'date cake cup', 'date cup', 'sticky date cup'] },
-    { id: 'panna-strawberry', name: 'Pannacotta & Strawberry', desc: '', aliases: ['pannacotta and strawberry', 'pannacotta strawberry', 'strawberry pannacotta', 'panna cotta strawberry', 'panna cotta', 'pannacotta', 'pannacota', 'panacotta', 'pannacota and strawberry', 'pannacota strawberry'] },
+    { id: 'panna-strawberry', name: 'Strawberry Pannacotta', desc: '', aliases: ['strawberry panna cotta', 'strawberry pannacota', 'strawberry pannaacota', 'pannacotta and strawberry', 'pannacotta strawberry', 'strawberry pannacotta', 'panna cotta strawberry', 'panna cotta', 'pannacotta', 'pannacota', 'panacotta', 'pannacota and strawberry', 'pannacota strawberry'] },
   ];
 
   const blankBusiness = {
