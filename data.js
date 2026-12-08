@@ -8,7 +8,7 @@
   const products = [
     { id: 'tiramisu', name: 'Tiramisu Tub', desc: '200 ml · savoiardi, coffee cremeux, mascarpone mousse', aliases: ['tiramisu', 'tiramisu tub'], tray: 12 },
     { id: 'mango-mousse', name: 'Mango Mousse', desc: '150 g · fresh mango cremeux, whipped cream, vanilla crumb', aliases: ['mango mousse', 'mango'] },
-    { id: 'rocky-tub', name: 'Rocky Road Tub', desc: '200 ml · chocolate cake, ganache, cookie chunks, brownie bits, marshmallow, almonds, mousse', aliases: ['rocky road', 'rocky road tub'] },
+    { id: 'rocky-tub', name: 'Rocky Road Tub', desc: '200 ml · chocolate cake, ganache, cookie chunks, brownie bits, marshmallow, almonds, mousse', aliases: ['rocky road', 'rocky road tub', 'rockyroad', 'chocolate cake tub', 'chocolate tub', 'choco tub', 'choco cake tub', 'choc tub', 'chocolate cake'] },
     { id: 'rocky-cup', name: 'Rocky Road Cup', desc: '150 g · chocolate cake, ganache, cookie chunks, brownie bits, marshmallow, almonds, mousse', aliases: ['rocky road', 'rocky road cup'] },
     { id: 'choc-tub', name: 'Chocolate Cake Tub', desc: '200 ml · two-layer chocolate cake with dark chocolate frosting', aliases: ['chocolate cake tub', 'choco cake tub', 'chocolate tub'] },
     { id: 'brownie', name: 'Dark Chocolate Fudge Brownie', desc: '100 g · dense, fudgy, intensely chocolatey · eggless', aliases: ['brownie', 'fudge brownie', 'dark chocolate brownie', 'dark chocolate fudge brownie'] },
@@ -57,8 +57,8 @@
     { id: 'dough-dc', name: 'Double Chocolate Cookie Dough', desc: '1 kg · raw chilled dough, portion & bake in-house', aliases: ['double chocolate dough', 'dc dough'] },
     { id: 'dough-mc', name: 'Milk Chocolate Cookie Dough', desc: '1 kg · raw chilled dough, portion & bake in-house', aliases: ['milk chocolate dough', 'mc dough'] },
     { id: 'carrot-cup', name: 'Carrot Cake Cup', desc: '', aliases: ['carrot cake', 'carrot cake cup', 'carrot cup', 'carrot cakes'] },
-    { id: 'date-cup', name: 'Date Cake Cup', desc: '', aliases: ['date cake', 'date cake cup', 'date cup', 'sticky date cup'] },
-    { id: 'panna-strawberry', name: 'Strawberry Pannacotta', desc: '', aliases: ['strawberry panna cotta', 'strawberry pannacota', 'strawberry pannaacota', 'pannacotta and strawberry', 'pannacotta strawberry', 'strawberry pannacotta', 'panna cotta strawberry', 'panna cotta', 'pannacotta', 'pannacota', 'panacotta', 'pannacota and strawberry', 'pannacota strawberry'] },
+    { id: 'date-cup', name: 'Date Cake Cup', desc: '', aliases: ['date cake', 'date cake cup', 'date cup', 'sticky date cup', 'sticky date', 'sticky date cake'] },
+    { id: 'panna-strawberry', name: 'Strawberry Pannacotta', desc: '', aliases: ['strawberry panna cotta', 'strawberry pannacota', 'strawberry pannaacota', 'pannacotta and strawberry', 'pannacotta strawberry', 'strawberry pannacotta', 'panna cotta strawberry', 'panna cotta', 'pannacotta', 'pannacota', 'panacotta', 'pannacota and strawberry', 'pannacota strawberry', 'strawberry garden', 'garden strawberry', 'strawberry garden cake', 'strawberry'] },
   ];
 
   const blankBusiness = {
