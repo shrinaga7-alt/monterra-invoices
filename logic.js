@@ -136,13 +136,16 @@
     const orders = [];
     let cur = null;
     for (const line of lines) {
-      const isHead = ORDER_HEAD_RE.test(line) && !/charge|fee|rs|₹/i.test(line);
+      const isHead = ORDER_HEAD_RE.test(line) && !/charge|fee|\brs\b|₹/i.test(line);
       if (isHead || !cur) {
         if (!isHead && !cur && parseItemLine(line) && !DELIVERY_RE.test(line)) {
           cur = { header: '', date: msg.date, lines: [line], sender: msg.sender };
           orders.push(cur); continue;
         }
         cur = { header: line, date: findDate(line) || msg.date, lines: [], sender: msg.sender };
+        // "AGR Uthandi delivery date (7/12/26) Chocolate cake tub=5": the first item can sit on the date line
+        const tail = isHead ? headTail(line) : '';
+        if (tail && parseItemLine(tail)) cur.lines.push(tail);
         orders.push(cur); continue;
       }
       cur.lines.push(line);
@@ -150,8 +153,23 @@
     return orders;
   }
 
+  // What follows "delivery date (7/12/26)" on the same line, if anything.
+  function headTail(line) {
+    const m = ORDER_HEAD_RE.exec(line);
+    if (!m) return '';
+    const rest = line.slice(m.index + m[0].length);
+    const d = DATE_RE.exec(rest);
+    return (d ? rest.slice(d.index + d[0].length) : rest).replace(/^[\s)\]:*.,\-–—]+/, '').trim();
+  }
+
+  // The outlet name: the words before "delivery date", without order numbers ("AGR15", "Agr-19", "AGR-6")
+  // or the star / brackets WhatsApp formatting adds.
   function clientTextOf(header) {
-    return header.replace(ORDER_HEAD_RE, ' ').replace(DATE_RE, ' ').replace(/[:\-–]+\s*$/, '').trim();
+    const m = ORDER_HEAD_RE.exec(header);
+    let t = m && /[a-z]/i.test(header.slice(0, m.index)) ? header.slice(0, m.index) : header.replace(ORDER_HEAD_RE, ' ');
+    t = t.replace(DATE_RE, ' ').replace(/[*_~()[\]]/g, ' ');
+    t = t.replace(/\b([a-z]+)\s*[-#.]?\s*\d+\b/gi, '$1').replace(/\b\d+\b/g, ' ');
+    return t.replace(/[:\-–]+\s*$/, '').replace(/\s+/g, ' ').trim();
   }
 
   // ---------- drafts ----------
