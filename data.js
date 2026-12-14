@@ -59,6 +59,7 @@
     { id: 'carrot-cup', name: 'Carrot Cake Cup', desc: '', aliases: ['carrot cake', 'carrot cake cup', 'carrot cup', 'carrot cakes'] },
     { id: 'date-cup', name: 'Date Cake Cup', desc: '', aliases: ['date cake', 'date cake cup', 'date cup', 'sticky date cup', 'sticky date', 'sticky date cake'] },
     { id: 'panna-strawberry', name: 'Strawberry Pannacotta', desc: '', aliases: ['strawberry panna cotta', 'strawberry pannacota', 'strawberry pannaacota', 'pannacotta and strawberry', 'pannacotta strawberry', 'strawberry pannacotta', 'panna cotta strawberry', 'panna cotta', 'pannacotta', 'pannacota', 'panacotta', 'pannacota and strawberry', 'pannacota strawberry', 'strawberry garden', 'garden strawberry', 'strawberry garden cake', 'strawberry'] },
+    { id: 'box', name: 'Packaging Box', desc: '', aliases: ['box', 'boxes', 'packaging box', 'packing box', 'box charge', 'box charges', 'packaging'] },
   ];
 
   const blankBusiness = {

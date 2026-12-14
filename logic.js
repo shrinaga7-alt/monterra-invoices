@@ -112,7 +112,8 @@
   }
 
   const UNIT = '(trays?|nos?|numbers?|pcs?|pieces?|kgs?|tubs?|box(?:es)?|cups?|slices?|packs?|units?|cakes?)';
-  const QTY_LAST = new RegExp(`^(.*?[a-z].*?)[\\s=:\\-–—x×*@.,]*?(\\d+(?:\\.\\d+)?)\\s*${UNIT}?[.\\s]*$`, 'i');
+  // "x" means "times" only after a space ("Brownie x4"), so "Box 6" keeps its x.
+  const QTY_LAST = new RegExp(`^(.*?[a-z].*?)(?:\\s+[x×]\\s*|[\\s=:\\-–—×*@.,])*?(\\d+(?:\\.\\d+)?)\\s*${UNIT}?[.\\s]*$`, 'i');
   const QTY_FIRST = new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*${UNIT}?\\s*(?:x|×|-|of)?\\s+(.*[a-z].*)$`, 'i');
 
   function stripBullet(line) { return line.replace(/^\s*(?:\d{1,2}\s*[.)]|[-*•●▪➤])\s*/, '').trim(); }
