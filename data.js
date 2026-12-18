@@ -15,7 +15,7 @@
     { id: 'strawberry', name: 'Strawberry Garden Cheesecake Cup', desc: '150 g · vanilla crumb, cream cheese diplomat, strawberry jelly, honey crumbs', aliases: ['strawberry garden', 'garden strawberry', 'strawberry cheesecake', 'strawberry garden cake', 'strawberry'] },
     { id: 'biscoff-cup', name: 'Biscoff Cheesecake Cup', desc: '', aliases: ['biscoff', 'biscoff cheesecake'] },
     { id: 'caramel-cheese-custard', name: 'Caramel Cheese Custard', desc: '', aliases: ['caramel cheese custard', 'cheese custard'] },
-    { id: 'caramel-custard', name: 'Caramel Custard', desc: '', aliases: ['caramel custard', 'custard'] },
+    { id: 'caramel-custard', name: 'Caramel Custard', desc: '', aliases: ['caramel custard', 'custard', 'caramel custards', 'caramel pudding', 'caramel puddings', 'caramel pudding cup', 'pudding', 'puddings'] },
     { id: 'sticky-date', name: 'Sticky Date Cake (with toffee sauce)', desc: '200 ml · eggless date cake, toffee glaze', aliases: ['sticky date', 'sticky date cake', 'date cake'] },
     { id: 'carrot-whole', name: 'Carrot Cake with Cream Cheese (whole, 6″)', desc: '750 g · spiced carrot sponge, walnut, house-made cream cheese frosting · pre-sliced into 6 pcs', aliases: ['carrot cake', 'carrot cake whole', 'whole carrot cake'], slices: 6 },
     { id: 'carrot-tub', name: 'Carrot Cake with Cream Cheese (tub)', desc: '200 ml · spiced carrot cake, cream cheese frosting', aliases: ['carrot cake tub', 'carrot tub'] },
@@ -60,7 +60,6 @@
     { id: 'date-cup', name: 'Date Cake Cup', desc: '', aliases: ['date cake', 'date cake cup', 'date cup', 'sticky date cup', 'sticky date', 'sticky date cake'] },
     { id: 'panna-strawberry', name: 'Strawberry Pannacotta', desc: '', aliases: ['strawberry panna cotta', 'strawberry pannacota', 'strawberry pannaacota', 'pannacotta and strawberry', 'pannacotta strawberry', 'strawberry pannacotta', 'panna cotta strawberry', 'panna cotta', 'pannacotta', 'pannacota', 'panacotta', 'pannacota and strawberry', 'pannacota strawberry', 'strawberry garden', 'garden strawberry', 'strawberry garden cake', 'strawberry'] },
     { id: 'blueberry-cheesecake', name: 'Blueberry Cheesecake', desc: '', aliases: ['blueberry cheesecake', 'blueberry cheese cake', 'blueberry cheesecake cup', 'blueberry cheesecakes', 'blue berry cheesecake', 'blueberry'] },
-    { id: 'caramel-pudding', name: 'Caramel Pudding', desc: '', aliases: ['caramel pudding', 'caramel puddings', 'caramel pudding cup', 'pudding', 'puddings'] },
     { id: 'box', name: 'Packaging Box', desc: '', aliases: ['box', 'boxes', 'packaging box', 'packing box', 'box charge', 'box charges', 'packaging'] },
   ];
 
